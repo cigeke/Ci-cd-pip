@@ -1,13 +1,11 @@
+
 name: Deploy to GitHub Pages
 
 on:
-  workflow_run:
-    workflows: [Website CI]
-    types: [completed]
+  push:
     branches: [main]
 
 permissions:
-  actions: read
   contents: read
   pages: write
   id-token: write
@@ -17,25 +15,32 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  deploy:
-    if: ${{ github.event.workflow_run.conclusion == 'success' }}
+  build-and-deploy:
+    runs-on: ubuntu-latest
+
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
-    runs-on: ubuntu-latest
+
     steps:
-      - name: Download successful CI build
-        uses: actions/download-artifact@v4
-        with:
-          name: website
-          run-id: ${{ github.event.workflow_run.id }}
-          github-token: ${{ secrets.GITHUB_TOKEN }}
-      - name: Configure Pages
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
-      - name: Upload Pages artifact
+
+      - name: Build website
+        run: |
+          mkdir -p dist
+          cp index.html dist/
+          cp -r assets dist/assets
+          cp .nojekyll dist/
+
+      - name: Upload website artifact
         uses: actions/upload-pages-artifact@v3
         with:
-          path: .
+          path: dist
+
       - name: Deploy website
         id: deployment
         uses: actions/deploy-pages@v4
