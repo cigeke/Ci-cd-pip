@@ -1,0 +1,48 @@
+name: Website CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  validate-and-build:
+    name: Validate and build website
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Check required files
+        run: |
+          test -f index.html
+          test -f assets/css/styles.css
+          test -f assets/js/main.js
+          test -f README.md
+      - name: Run basic project tests
+        run: |
+          grep -q '<html lang="en">' index.html
+          grep -q 'id="about"' index.html
+          grep -q 'id="skills"' index.html
+          grep -q 'id="projects"' index.html
+          grep -q 'id="contact"' index.html
+          grep -q 'styles.css' index.html
+          grep -q 'main.js' index.html
+          grep -q "document.querySelector('#year')" assets/js/main.js
+      - name: Build static website
+        run: |
+          mkdir -p dist
+          cp index.html dist/
+          cp -r assets dist/assets
+          cp .nojekyll dist/
+          test -s dist/index.html
+          test -s dist/assets/css/styles.css
+          test -s dist/assets/js/main.js
+      - name: Upload build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: website
+          path: dist
